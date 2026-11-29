@@ -103,18 +103,12 @@ describe('Catálogo da loja', () => {
     expect(page).not.toMatch(/if \(accA !== accB\) return accA \? -1 : 1/)
   })
 
-  it('aba iFood lista só acessórios elegíveis, sem o celular', () => {
-    expect(page).toMatch(/id: 'ifood'/)
-    expect(page).toMatch(/label: 'iFood'/)
-    expect(page).toMatch(/p\.ifoodEligible/)
-    expect(page).toMatch(/p\.ifoodTitle/)
-    expect(page).toMatch(/p\.ifoodDescription/)
-    expect(page).toMatch(/p\.ifoodPrice/)
-  })
-
-  it('anúncio do iFood copiável pelo helper', () => {
-    expect(page).toMatch(/import \{ buildIFoodListingText \} from '@\/lib\/shopIFood\.js'/)
-    expect(page).toMatch(/copyListing\(p\)/)
+  it('não mostra a lista iFood no catálogo público', () => {
+    expect(page).not.toMatch(/id: 'ifood'/)
+    expect(page).not.toMatch(/label: 'iFood'/)
+    expect(page).not.toMatch(/p\.ifoodEligible/)
+    expect(page).not.toMatch(/buildIFoodListingText/)
+    expect(page).not.toMatch(/copyListing\(p\)/)
   })
 })
 

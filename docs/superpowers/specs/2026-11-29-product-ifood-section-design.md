@@ -86,7 +86,7 @@ Props no Show e no Edit (não na listagem):
 
 `shopProductRow` **não** inclui chave `ifood*`.
 
-`GET /ifood` não é registrado. O catch-all `GET /` da loja continua engolindo o path (comportamento já existente).
+`GET /ifood` e `GET /ifood/` respondem 404 (o catch-all `GET /` senão serviria o catálogo).
 
 ---
 

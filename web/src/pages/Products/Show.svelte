@@ -4,6 +4,7 @@
   import AppShell from '@/components/AppShell.svelte'
   import MonitorIcon from '@/components/MonitorIcon.svelte'
   import { askConfirm } from '@/lib/confirmDialog.js'
+  import { buildIFoodCopyText } from '@/lib/shopIFood.js'
   import { imageFilesFromDataTransfer } from '@/lib/photoDrop.js'
   import {
     applyVisibleMedia,
@@ -499,6 +500,31 @@
       <p class="text-sm text-on-surface whitespace-pre-wrap">
         {product.listingText || 'Sem texto de anúncio.'}
       </p>
+    </section>
+
+    <section class="ahq-card p-4 space-y-3">
+      <div class="flex items-center justify-between gap-2">
+        <h2 class="font-semibold text-primary">iFood</h2>
+        {#if product.ifoodPrice || product.ifoodDescription}
+          <button
+            type="button"
+            class="text-xs text-secondary font-medium"
+            on:click={() => copyText(buildIFoodCopyText(product))}
+          >
+            Copiar
+          </button>
+        {/if}
+      </div>
+      {#if product.ifoodPrice || product.ifoodDescription}
+        {#if product.ifoodPrice}
+          <p class="font-mono text-sm text-on-surface">{product.ifoodPrice}</p>
+        {/if}
+        {#if product.ifoodDescription}
+          <p class="text-sm text-on-surface whitespace-pre-wrap">{product.ifoodDescription}</p>
+        {/if}
+      {:else}
+        <p class="text-sm text-on-surface-variant">Sem preço nem descrição iFood.</p>
+      {/if}
     </section>
   </div>
 

@@ -77,18 +77,13 @@ func shopProductRow(p models.Product, phone string) map[string]any {
 	price := "Consulte"
 	priceRaw := ""
 	pixPrice := ""
-	pixCents := int64(0)
 	if p.SalePriceHintCents != nil && *p.SalePriceHintCents > 0 {
 		cents = *p.SalePriceHintCents
 		price = domain.FormatBRL(cents)
 		priceRaw = formatCashInput(cents)
 		// 10% PIX discount (same as eletro-puppe-draft)
-		pix := cents * 90 / 100
-		pixCents = pix
-		pixPrice = domain.FormatBRL(pix)
+		pixPrice = domain.FormatBRL(cents * 90 / 100)
 	}
-	ifTitle, ifDesc, ifCents, ifOK := shopIFoodListing(p.Name, pixCents)
-	ifOK = ifOK && shopIFoodEligible(p)
 	wa := domain.WhatsAppOrderURL(phone, p.Name, price)
 	if pixPrice != "" {
 		// Prefer PIX price in WhatsApp message
@@ -102,7 +97,7 @@ func shopProductRow(p models.Product, phone string) map[string]any {
 	if slug == "" {
 		slug = domain.ProductSlug(p.Name)
 	}
-	row := map[string]any{
+	return map[string]any{
 		"id":          p.ID,
 		"slug":        slug,
 		"href":        fmt.Sprintf("/produto/%s", slug),
@@ -123,14 +118,6 @@ func shopProductRow(p models.Product, phone string) map[string]any {
 		"description": p.Description,
 		"whatsappUrl": wa,
 	}
-	row["ifoodEligible"] = ifOK
-	row["ifoodTitle"] = ifTitle
-	row["ifoodDescription"] = ifDesc
-	row["ifoodPriceCents"] = ifCents
-	if ifOK {
-		row["ifoodPrice"] = domain.FormatBRL(ifCents)
-	}
-	return row
 }
 
 // ShopHandler is the public mini storefront (products with photos, WhatsApp order).

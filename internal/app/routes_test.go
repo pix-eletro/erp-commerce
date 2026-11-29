@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 
 	"github.com/puppe1990/cais/pkg/cais"
@@ -63,6 +64,41 @@ func TestSignupRoutesNotRegistered(t *testing.T) {
 	switch postRR.Code {
 	case http.StatusOK, http.StatusCreated, http.StatusSeeOther, http.StatusFound:
 		t.Errorf("POST /signup status = %d, want non-success (signup must not be registered)", postRR.Code)
+	}
+}
+
+func TestIFoodPathIsNotCatalog(t *testing.T) {
+	s, err := store.NewSQLiteStore(":memory:", "test")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = s.Close() })
+	i, err := inertia.New(`<!DOCTYPE html><html><body>{{ .inertia }}</body></html>`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	a, err := New(cais.Config{Env: "test"}, Deps{
+		Renderer: cais.NewRendererStub(i18n.DefaultCatalog()),
+		Store:    s,
+		Site:     meta.Site{AppName: "leilao-erp", AppURL: "http://localhost"},
+		Catalog:  i18n.DefaultCatalog(),
+		Inertia:  i,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	h := a.Handler()
+	for _, path := range []string{"/ifood", "/ifood/"} {
+		req := httptest.NewRequest(http.MethodGet, path, nil)
+		req.Header.Set("X-Inertia", "true")
+		rr := httptest.NewRecorder()
+		h.ServeHTTP(rr, req)
+		if rr.Code != http.StatusNotFound {
+			t.Errorf("GET %s status=%d want 404 (catch-all catalog must not serve this path)", path, rr.Code)
+		}
+		if strings.Contains(rr.Body.String(), "Shop/Index") {
+			t.Errorf("GET %s still rendered the catalog", path)
+		}
 	}
 }
 

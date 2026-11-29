@@ -23,6 +23,9 @@ type Product struct {
 	// Description: technical specs; ListingText: marketplace copy (ML/OLX).
 	Description string
 	ListingText string
+	// IFoodPriceCents nil = no iFood price. Zero is R$ 0,00.
+	IFoodPriceCents  *int64
+	IFoodDescription string
 	// OLX marketplace attributes (monitors / displays).
 	ScreenType         string
 	MaxResolution      string

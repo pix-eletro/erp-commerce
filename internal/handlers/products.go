@@ -68,26 +68,35 @@ func productListRow(p models.Product) map[string]any {
 		sale = domain.FormatBRL(*p.SalePriceHintCents)
 		saleRaw = formatCentsInput(*p.SalePriceHintCents)
 	}
+	ifoodPrice := ""
+	ifoodPriceRaw := ""
+	if p.IFoodPriceCents != nil {
+		ifoodPrice = domain.FormatBRL(*p.IFoodPriceCents)
+		ifoodPriceRaw = formatCentsInput(*p.IFoodPriceCents)
+	}
 	return map[string]any{
-		"id":              p.ID,
-		"name":            p.Name,
-		"kind":            p.Kind,
-		"kindLabel":       productKindLabel(p.Kind),
-		"qtyInStock":      p.QtyInStock,
-		"photoCount":      p.PhotoCount,
-		"videoCount":      p.VideoCount,
-		"thumbUrl":        p.FirstPhotoURL,
-		"salePriceHint":   sale,
-		"salePriceRaw":    saleRaw,
-		"description":     p.Description,
-		"listingText":     p.ListingText,
-		"screenType":      p.ScreenType,
-		"maxResolution":   p.MaxResolution,
-		"refreshRate":     p.RefreshRate,
-		"condition":       p.ItemCondition,
-		"olxFreeShipping": p.OlxFreeShipping,
-		"olxPublished":    p.OlxPublished,
-		"shopVisible":     p.ShopVisible,
+		"id":               p.ID,
+		"name":             p.Name,
+		"kind":             p.Kind,
+		"kindLabel":        productKindLabel(p.Kind),
+		"qtyInStock":       p.QtyInStock,
+		"photoCount":       p.PhotoCount,
+		"videoCount":       p.VideoCount,
+		"thumbUrl":         p.FirstPhotoURL,
+		"salePriceHint":    sale,
+		"salePriceRaw":     saleRaw,
+		"description":      p.Description,
+		"listingText":      p.ListingText,
+		"ifoodPrice":       ifoodPrice,
+		"ifoodPriceRaw":    ifoodPriceRaw,
+		"ifoodDescription": p.IFoodDescription,
+		"screenType":       p.ScreenType,
+		"maxResolution":    p.MaxResolution,
+		"refreshRate":      p.RefreshRate,
+		"condition":        p.ItemCondition,
+		"olxFreeShipping":  p.OlxFreeShipping,
+		"olxPublished":     p.OlxPublished,
+		"shopVisible":      p.ShopVisible,
 		"features": map[string]bool{
 			"curved":         p.FeatCurved,
 			"includesBox":    p.FeatIncludesBox,
@@ -306,6 +315,23 @@ func (h *ProductsHandler) Update(w http.ResponseWriter, r *http.Request, id int6
 		v := strings.TrimSpace(r.FormValue("olx_published"))
 		published := v == "1" || v == "true" || v == "on" || v == "yes"
 		if err := h.store.UpdateProductOlxPublished(id, published); err != nil {
+			renderEditError(err.Error())
+			return
+		}
+	}
+
+	if r.FormValue("save_ifood") == "1" {
+		raw := strings.TrimSpace(r.FormValue("ifood_price"))
+		var price *int64
+		if raw != "" {
+			cents, err := domain.ParseBRLToCents(raw)
+			if err != nil || cents < 0 {
+				renderEditError("Preço iFood inválido")
+				return
+			}
+			price = &cents
+		}
+		if err := h.store.UpdateProductIFood(id, price, r.FormValue("ifood_description")); err != nil {
 			renderEditError(err.Error())
 			return
 		}

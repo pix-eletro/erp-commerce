@@ -7,7 +7,6 @@
   import PixEletroMark from '@/components/PixEletroMark.svelte'
   import { shopBadgeClass } from '@/lib/shopBadge.js'
   import { sortShopCatalog } from '@/lib/shopCatalog.js'
-  import { buildIFoodListingText } from '@/lib/shopIFood.js'
   import {
     applyShopThemeToDocument,
     getShopTheme,
@@ -29,7 +28,6 @@
   let category = 'all'
   let sortBy = 'featured'
   let waOpen = false
-  let copiedId = null
   /** @type {import('@/components/ShopCart.svelte').default | undefined} */
   let cart
   /** @type {'dark'|'light'} */
@@ -41,7 +39,7 @@
     if (!document.querySelector('link[data-shop-css]')) {
       const link = document.createElement('link')
       link.rel = 'stylesheet'
-      link.href = '/static/css/shop.css?v=19'
+      link.href = '/static/css/shop.css?v=20'
       link.setAttribute('data-shop-css', '1')
       document.head.appendChild(link)
     }
@@ -58,20 +56,6 @@
     cart?.addProduct(p, 1)
   }
 
-  async function copyListing(p) {
-    const text = buildIFoodListingText(p)
-    if (!text || !navigator.clipboard) return
-    try {
-      await navigator.clipboard.writeText(text)
-      copiedId = p.id
-      setTimeout(() => {
-        if (copiedId === p.id) copiedId = null
-      }, 1800)
-    } catch {
-      copiedId = null
-    }
-  }
-
   $: list = Array.isArray(products) ? products : []
 
   $: categories = [
@@ -80,11 +64,6 @@
       id: 'acessorio',
       label: 'Acessórios',
       count: list.filter((p) => p.category === 'acessorio').length,
-    },
-    {
-      id: 'ifood',
-      label: 'iFood',
-      count: list.filter((p) => p.ifoodEligible).length,
     },
     {
       id: 'lote',
@@ -110,9 +89,7 @@
 
   $: filtered = sortShopCatalog(
     list.filter((p) => {
-      if (category === 'ifood') {
-        if (!p.ifoodEligible) return false
-      } else if (category !== 'all' && p.category !== category) {
+      if (category !== 'all' && p.category !== category) {
         return false
       }
       if (searchQuery.trim()) {
@@ -166,7 +143,7 @@
       'Eletro e tech. Fotos reais. Pedido no WhatsApp. 10% OFF no PIX.'}
   />
   {#if og.image}<meta name="twitter:image" content={og.image} />{/if}
-  <link rel="stylesheet" href="/static/css/shop.css?v=19" data-shop-css="1" />
+  <link rel="stylesheet" href="/static/css/shop.css?v=20" data-shop-css="1" />
 </svelte:head>
 
 <div class={rootClass}>
@@ -329,18 +306,10 @@
                 >
               </div>
               <a href={p.href || `/produto/${p.slug || p.id}`} use:inertia class="shop-card-title"
-                >{category === 'ifood' && p.ifoodTitle ? p.ifoodTitle : p.name}</a
+                >{p.name}</a
               >
-              {#if category === 'ifood' && p.ifoodDescription}
-                <p class="shop-ifood-desc">{p.ifoodDescription}</p>
-              {/if}
               <div class="shop-price-box">
-                {#if category === 'ifood' && p.ifoodEligible}
-                  <div>
-                    <span class="shop-pix">{p.ifoodPrice}</span>
-                    <span class="shop-pix-tag">iFood</span>
-                  </div>
-                {:else if p.isLot || p.fixedPix}
+                {#if p.isLot || p.fixedPix}
                   <div>
                     <span class="shop-pix">{p.pixPrice || p.price}</span>
                     <span class="shop-pix-tag">lote</span>
@@ -364,29 +333,15 @@
                 >
                   <span class="material-symbols-outlined" style="font-size:18px">visibility</span>
                 </a>
-                {#if category === 'ifood'}
-                  <button
-                    type="button"
-                    class="shop-btn-wa"
-                    on:click={() => copyListing(p)}
-                    title="Copiar anúncio para colar no Portal do Parceiro do iFood"
-                  >
-                    <span class="material-symbols-outlined" style="font-size:18px"
-                      >{copiedId === p.id ? 'check' : 'content_copy'}</span
-                    >
-                    {copiedId === p.id ? 'Copiado' : 'Copiar'}
-                  </button>
-                {:else}
-                  <button
-                    type="button"
-                    class="shop-btn-wa"
-                    on:click={() => addToCart(p)}
-                    title="Adicionar ao carrinho"
-                  >
-                    <span class="material-symbols-outlined" style="font-size:18px">add_shopping_cart</span>
-                    Adicionar
-                  </button>
-                {/if}
+                <button
+                  type="button"
+                  class="shop-btn-wa"
+                  on:click={() => addToCart(p)}
+                  title="Adicionar ao carrinho"
+                >
+                  <span class="material-symbols-outlined" style="font-size:18px">add_shopping_cart</span>
+                  Adicionar
+                </button>
               </div>
             </div>
           </article>
