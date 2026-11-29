@@ -132,7 +132,9 @@ func (s *SQLiteStore) ListProducts() ([]models.Product, error) {
 		        ), ''),
 		        COALESCE(p.olx_free_shipping, 0),
 		        COALESCE(p.olx_published, 0),
-		        COALESCE(p.shop_visible, 0)
+		        COALESCE(p.shop_visible, 0),
+		        p.ifood_price_cents,
+		        COALESCE(p.ifood_description, '')
 		 FROM products p
 		 ORDER BY p.name`,
 	)
@@ -144,7 +146,7 @@ func (s *SQLiteStore) ListProducts() ([]models.Product, error) {
 	var out []models.Product
 	for rows.Next() {
 		var p models.Product
-		var hint sql.NullInt64
+		var hint, ifoodPrice sql.NullInt64
 		var freeShip, olxPub, shopVis int
 		if err := rows.Scan(
 			&p.ID, &p.Name, &p.Slug, &hint, &p.Kind, &p.CreatedAt,
@@ -152,12 +154,17 @@ func (s *SQLiteStore) ListProducts() ([]models.Product, error) {
 			&p.QtyInStock, &p.PhotoCount, &p.VideoCount,
 			&p.FirstPhotoURL,
 			&freeShip, &olxPub, &shopVis,
+			&ifoodPrice, &p.IFoodDescription,
 		); err != nil {
 			return nil, fmt.Errorf("scan product: %w", err)
 		}
 		if hint.Valid {
 			v := hint.Int64
 			p.SalePriceHintCents = &v
+		}
+		if ifoodPrice.Valid {
+			v := ifoodPrice.Int64
+			p.IFoodPriceCents = &v
 		}
 		p.OlxFreeShipping = freeShip != 0
 		p.OlxPublished = olxPub != 0
@@ -225,7 +232,7 @@ func (s *SQLiteStore) ListProductsWithPhotos() ([]models.Product, error) {
 
 func (s *SQLiteStore) scanProductDetail(query string, arg any) (models.Product, error) {
 	var p models.Product
-	var hint sql.NullInt64
+	var hint, ifoodPrice sql.NullInt64
 	var curved, box, dp, hdr, wide, cables, audio, hdmi, ultra, freeShip, olxPub, shopVis int
 	err := s.db.QueryRow(query, arg).Scan(
 		&p.ID, &p.Name, &p.Slug, &hint, &p.Kind, &p.CreatedAt,
@@ -234,6 +241,7 @@ func (s *SQLiteStore) scanProductDetail(query string, arg any) (models.Product, 
 		&p.ScreenType, &p.MaxResolution, &p.RefreshRate, &p.ItemCondition,
 		&curved, &box, &dp, &hdr, &wide, &cables, &audio, &hdmi, &ultra,
 		&freeShip, &olxPub, &shopVis,
+		&ifoodPrice, &p.IFoodDescription,
 	)
 	if err == sql.ErrNoRows {
 		return models.Product{}, ErrNotFound
@@ -244,6 +252,10 @@ func (s *SQLiteStore) scanProductDetail(query string, arg any) (models.Product, 
 	if hint.Valid {
 		v := hint.Int64
 		p.SalePriceHintCents = &v
+	}
+	if ifoodPrice.Valid {
+		v := ifoodPrice.Int64
+		p.IFoodPriceCents = &v
 	}
 	p.FeatCurved = curved != 0
 	p.FeatIncludesBox = box != 0
@@ -273,7 +285,9 @@ const productDetailSQL = `SELECT p.id, p.name, COALESCE(p.slug,''), p.sale_price
 		        COALESCE(p.feat_audio, 0), COALESCE(p.feat_hdmi, 0), COALESCE(p.feat_ultrawide, 0),
 		        COALESCE(p.olx_free_shipping, 0),
 		        COALESCE(p.olx_published, 0),
-		        COALESCE(p.shop_visible, 0)
+		        COALESCE(p.shop_visible, 0),
+		        p.ifood_price_cents,
+		        COALESCE(p.ifood_description, '')
 		 FROM products p WHERE `
 
 // FindProduct returns one catalog product with stock/media counts.

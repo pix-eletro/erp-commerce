@@ -36,6 +36,9 @@ func registerRoutes(r *cais.Router, deps Deps, cfg cais.Config) {
 
 	// Public catalog (WhatsApp orders) — only products with photos + stock
 	r.Get("/", shop.Index)
+	// GET / is a ServeMux catch-all; shadow the retired public iFood listing.
+	r.Get("/ifood", http.NotFound)
+	r.Get("/ifood/", http.NotFound)
 	r.Get("/lote", func(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, "/produto/lote-monitores", http.StatusMovedPermanently)
 	})

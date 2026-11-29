@@ -9,6 +9,7 @@ import (
 
 	"github.com/puppe1990/cais/pkg/cais"
 
+	"github.com/puppe1990/leilao-erp/internal/models"
 	"github.com/puppe1990/leilao-erp/internal/store"
 )
 
@@ -389,5 +390,21 @@ func TestShopHandler_Lot_NotFoundWithoutOffer(t *testing.T) {
 	h.Show(rr, req, store.ShopLotSlug)
 	if rr.Code != http.StatusNotFound {
 		t.Fatalf("status=%d want 404", rr.Code)
+	}
+}
+
+func TestShopProductRow_OmitsIFoodFields(t *testing.T) {
+	t.Parallel()
+	hint := int64(2800)
+	p := models.Product{
+		Name:               "CB-16 Fonte 30W H'Maston Tipo C",
+		SalePriceHintCents: &hint,
+		QtyInStock:         3,
+	}
+	row := shopProductRow(p, "11999990000")
+	for _, k := range []string{"ifoodEligible", "ifoodTitle", "ifoodDescription", "ifoodPrice", "ifoodPriceCents"} {
+		if _, ok := row[k]; ok {
+			t.Errorf("catálogo público não deve expor %s", k)
+		}
 	}
 }

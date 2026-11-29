@@ -13,6 +13,8 @@
   let sale = product.salePriceRaw || ''
   let description = product.description || ''
   let listingText = product.listingText || ''
+  let ifoodPrice = product.ifoodPriceRaw || ''
+  let ifoodDescription = product.ifoodDescription || ''
   let screenType = product.screenType || ''
   let maxResolution = product.maxResolution || ''
   let refreshRate = product.refreshRate || ''
@@ -83,6 +85,9 @@
       shop_visible: shopVisible ? '1' : '0',
       save_olx_published: '1',
       olx_published: olxPublished ? '1' : '0',
+      save_ifood: '1',
+      ifood_price: ifoodPrice,
+      ifood_description: ifoodDescription,
       return_to: `/products/${product.id}`,
     }
     for (const f of featureDefs) {
@@ -321,6 +326,33 @@
       </div>
     </section>
     </div>
+
+    <section class="ahq-card p-5 space-y-4">
+      <div>
+        <h2 class="font-semibold text-primary">iFood</h2>
+        <p class="text-xs text-on-surface-variant mt-0.5">
+          Preço e descrição para colar no Portal do Parceiro. Não aparece na loja.
+        </p>
+      </div>
+      <div>
+        <label class="ahq-label block mb-1.5" for="ifood_price">Preço iFood (R$)</label>
+        <input
+          id="ifood_price"
+          class="ahq-input font-mono"
+          bind:value={ifoodPrice}
+          placeholder="0,00"
+        />
+      </div>
+      <div>
+        <label class="ahq-label block mb-1.5" for="ifood_description">Descrição iFood</label>
+        <textarea
+          id="ifood_description"
+          class="ahq-input h-32 py-2"
+          bind:value={ifoodDescription}
+          placeholder="Texto do anúncio no iFood…"
+        ></textarea>
+      </div>
+    </section>
 
     <div class="flex flex-col sm:flex-row gap-3 max-w-md">
       <button type="submit" class="ahq-btn-primary flex-1 h-11" disabled={busy}>Salvar</button>

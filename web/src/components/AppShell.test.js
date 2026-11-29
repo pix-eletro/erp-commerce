@@ -15,6 +15,11 @@ describe('AppShell', () => {
     expect(match[0]).not.toMatch(/use:inertia/)
   })
 
+  it('não tem atalho /ifood no admin', () => {
+    expect(shell).not.toMatch(/href: '\/ifood'/)
+    expect(shell).not.toMatch(/key: 'ifood'/)
+  })
+
   it('usa a marca pixel e PIX ELETRO. no casco', () => {
     expect(shell).toMatch(/import PixEletroMark from '@\/components\/PixEletroMark\.svelte'/)
     expect(shell).toMatch(/companyName = 'Pix Eletro'/)

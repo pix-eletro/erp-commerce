@@ -629,16 +629,6 @@
 .shop-card-title:hover {
   color: var(--shop-green);
 }
-.shop-ifood-desc {
-  margin: 0.35rem 0 0;
-  font-size: 0.75rem;
-  line-height: 1.45;
-  color: var(--shop-muted);
-  display: -webkit-box;
-  -webkit-line-clamp: 3;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
 .shop-price-box {
   margin-top: auto;
   background: var(--shop-price-bg);

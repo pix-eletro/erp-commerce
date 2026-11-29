@@ -1,33 +1,28 @@
 import { describe, expect, it } from 'vitest'
-import { buildIFoodListingText } from './shopIFood.js'
+import { buildIFoodCopyText } from './shopIFood.js'
 
-const cabo = {
-  name: 'CB-17 Cabo turbo USB para Tipo C 66W',
-  ifoodEligible: true,
-  ifoodTitle: 'Cabo 66W USB-A para USB-C',
-  ifoodDescription:
-    'Cabo turbo de carga rápida 66W, ponta USB-A para USB-C. Serve na maioria dos Android, fones e power banks com entrada USB-C. Carga e dados. Produto novo, na embalagem.',
-  ifoodPrice: 'R$ 23,90',
-  ifoodPriceCents: 2390,
-  qtyInStock: 11,
-}
-
-describe('buildIFoodListingText', () => {
-  it('monta título, descrição, preço e estoque', () => {
-    const text = buildIFoodListingText(cabo)
-    expect(text).toContain('Título: Cabo 66W USB-A para USB-C')
-    expect(text).toContain('Descrição: Cabo turbo de carga rápida 66W')
-    expect(text).toContain('Preço: R$ 23,90')
-    expect(text).toContain('Estoque: 11 un.')
+describe('buildIFoodCopyText', () => {
+  it('junta nome, descrição e preço com linha em branco', () => {
+    const text = buildIFoodCopyText({
+      name: 'CB-16 Fonte 30W H\'Maston Tipo C',
+      ifoodDescription: 'Fonte USB-C 30W.',
+      ifoodPrice: 'R$ 36,90',
+    })
+    expect(text).toBe("CB-16 Fonte 30W H'Maston Tipo C\n\nFonte USB-C 30W.\n\nR$ 36,90")
   })
 
-  it('usa o nome do produto quando não há título iFood', () => {
-    const text = buildIFoodListingText({ ...cabo, ifoodTitle: '' })
-    expect(text).toContain('Título: CB-17 Cabo turbo USB para Tipo C 66W')
+  it('omite partes vazias sem buraco extra', () => {
+    expect(
+      buildIFoodCopyText({ name: 'C-43', ifoodDescription: '', ifoodPrice: 'R$ 45,90' }),
+    ).toBe('C-43\n\nR$ 45,90')
+    expect(buildIFoodCopyText({ name: 'C-43', ifoodDescription: 'Wallo.', ifoodPrice: '' })).toBe(
+      'C-43\n\nWallo.',
+    )
   })
 
-  it('não monta anúncio de item fora do iFood (celular, monitor)', () => {
-    expect(buildIFoodListingText(null)).toBe('')
-    expect(buildIFoodListingText({ ...cabo, ifoodEligible: false })).toBe('')
+  it('volta vazio quando não há nome, descrição nem preço', () => {
+    expect(buildIFoodCopyText(null)).toBe('')
+    expect(buildIFoodCopyText({})).toBe('')
+    expect(buildIFoodCopyText({ name: '  ', ifoodDescription: '', ifoodPrice: '' })).toBe('')
   })
 })

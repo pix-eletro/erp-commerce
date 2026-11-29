@@ -5,6 +5,16 @@ import { describe, expect, it } from 'vitest'
 
 const page = readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), 'Show.svelte'), 'utf8')
 
+describe('Products Show iFood', () => {
+  it('mostra o card iFood e copia nome, descrição e preço', () => {
+    expect(page).toMatch(/>iFood</)
+    expect(page).toMatch(/buildIFoodCopyText/)
+    expect(page).toMatch(/product\.ifoodPrice/)
+    expect(page).toMatch(/product\.ifoodDescription/)
+    expect(page).toMatch(/Sem preço nem descrição iFood\./)
+  })
+})
+
 describe('Products Show media order', () => {
   it('tem setas para reordenar e posta a lista de ids', () => {
     expect(page).toMatch(/moveMediaItem/)
