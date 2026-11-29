@@ -71,10 +71,10 @@ Leituras que já trazem `description` / `listing_text` (`ListProducts`, `FindPro
 
 `POST /products/{id}` (auth) com `save_ifood=1`:
 
-| campo | regra |
-| --- | --- |
-| `ifood_price` | vazio → NULL; senão `ParseBRLToCents`; `< 0` → “Preço iFood inválido” |
-| `ifood_description` | texto como veio |
+| campo               | regra                                                                 |
+| ------------------- | --------------------------------------------------------------------- |
+| `ifood_price`       | vazio → NULL; senão `ParseBRLToCents`; `< 0` → “Preço iFood inválido” |
+| `ifood_description` | texto como veio                                                       |
 
 O form de Editar sempre manda `save_ifood=1` no mesmo Salvar do cadastro/OLX.
 
@@ -114,16 +114,16 @@ Sem item de menu novo. Cache-bust `app.html ?v=` e `sw.js CACHE_VERSION` depois 
 
 Um comando: `go test ./... -count=1` e vitest dos arquivos tocados.
 
-| teste | prova |
-| --- | --- |
-| store `UpdateProductIFood` | round-trip preço + descrição; NULL limpa o preço |
-| store `FindProduct` / `ListProducts` | colunas novas no scan |
-| handler POST `save_ifood=1` | persiste; preço inválido 200 Edit com erro |
-| `shopProductRow` | nenhuma chave `ifood*` |
-| Shop Index | continua sem `id: 'ifood'` |
-| Products Edit | card iFood, `save_ifood`, binds de preço e descrição |
-| Products Show | card iFood e Copiar |
-| AppShell | sem `href: '/ifood'` |
+| teste                                | prova                                                |
+| ------------------------------------ | ---------------------------------------------------- |
+| store `UpdateProductIFood`           | round-trip preço + descrição; NULL limpa o preço     |
+| store `FindProduct` / `ListProducts` | colunas novas no scan                                |
+| handler POST `save_ifood=1`          | persiste; preço inválido 200 Edit com erro           |
+| `shopProductRow`                     | nenhuma chave `ifood*`                               |
+| Shop Index                           | continua sem `id: 'ifood'`                           |
+| Products Edit                        | card iFood, `save_ifood`, binds de preço e descrição |
+| Products Show                        | card iFood e Copiar                                  |
+| AppShell                             | sem `href: '/ifood'`                                 |
 
 Sem `gofakeit` neste repo (padrão atual: fixtures nomeadas).
 

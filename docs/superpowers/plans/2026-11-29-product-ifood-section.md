@@ -14,21 +14,21 @@
 
 ## File map
 
-| File | Role |
-| --- | --- |
-| `internal/store/migrations/029_product_ifood.sql` | columns |
-| `internal/models/product.go` | `IFoodPriceCents *int64`, `IFoodDescription string` |
-| `internal/store/store.go` | `UpdateProductIFood` |
-| `internal/store/products_ifood.go` | write helper (keep `products.go` from growing more) |
-| `internal/store/products.go` | `ListProducts` + `productDetailSQL` / `scanProductDetail` |
-| `internal/store/products_ifood_test.go` | store round-trip |
-| `internal/handlers/products.go` | props + POST |
-| `internal/handlers/products_ifood_test.go` | handler save / invalid price |
-| `web/src/lib/shopIFood.js` | `buildIFoodCopyText` only |
-| `web/src/pages/Products/Edit.svelte` | card |
-| `web/src/pages/Products/Show.svelte` | card + Copiar |
-| `web/src/pages/Shop/Index.svelte` | no public iFood tab (already in WIP) |
-| `web/src/components/AppShell.svelte` | no `/ifood` tab |
+| File                                                                            | Role                                                      |
+| ------------------------------------------------------------------------------- | --------------------------------------------------------- |
+| `internal/store/migrations/029_product_ifood.sql`                               | columns                                                   |
+| `internal/models/product.go`                                                    | `IFoodPriceCents *int64`, `IFoodDescription string`       |
+| `internal/store/store.go`                                                       | `UpdateProductIFood`                                      |
+| `internal/store/products_ifood.go`                                              | write helper (keep `products.go` from growing more)       |
+| `internal/store/products.go`                                                    | `ListProducts` + `productDetailSQL` / `scanProductDetail` |
+| `internal/store/products_ifood_test.go`                                         | store round-trip                                          |
+| `internal/handlers/products.go`                                                 | props + POST                                              |
+| `internal/handlers/products_ifood_test.go`                                      | handler save / invalid price                              |
+| `web/src/lib/shopIFood.js`                                                      | `buildIFoodCopyText` only                                 |
+| `web/src/pages/Products/Edit.svelte`                                            | card                                                      |
+| `web/src/pages/Products/Show.svelte`                                            | card + Copiar                                             |
+| `web/src/pages/Shop/Index.svelte`                                               | no public iFood tab (already in WIP)                      |
+| `web/src/components/AppShell.svelte`                                            | no `/ifood` tab                                           |
 | delete `web/src/pages/IFood/`, `IFoodHandler`, listing rules in `shop_ifood.go` |
 
 `ListProductsWithPhotos` does not select iFood columns.
@@ -38,6 +38,7 @@
 ### Task 1: Store — UpdateProductIFood + scan
 
 **Files:**
+
 - Create: `internal/store/migrations/029_product_ifood.sql`
 - Create: `internal/store/products_ifood.go`
 - Create: `internal/store/products_ifood_test.go`
@@ -133,6 +134,7 @@ Expected: PASS.
 ### Task 2: Handler POST + props
 
 **Files:**
+
 - Create: `internal/handlers/products_ifood_test.go`
 - Modify: `internal/handlers/products.go` (`productListRow`, `Update`)
 
@@ -161,6 +163,7 @@ Expected: PASS.
 ### Task 3: Edit + Show UI + copy helper
 
 **Files:**
+
 - Modify: `web/src/lib/shopIFood.js`, `web/src/lib/shopIFood.test.js`
 - Modify: `web/src/pages/Products/Edit.svelte`
 - Create: `web/src/pages/Products/Edit.test.js` (or extend if exists)
@@ -191,6 +194,7 @@ Show card in the description grid. Copiar when price or description present.
 ### Task 4: Tirar aba /ifood e listagem derivada
 
 **Files:**
+
 - Modify: `internal/app/routes.go`, `routes_test.go` (delete `TestIFoodRouteRequiresLogin`)
 - Modify: `web/src/components/AppShell.svelte` + test (`not.toMatch` `/ifood`)
 - Modify: `web/src/pages/Shop/Index.svelte` + test (keep “não mostra a lista iFood”)
