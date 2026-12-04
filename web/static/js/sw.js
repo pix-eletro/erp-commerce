@@ -1,4 +1,4 @@
-const CACHE_VERSION = 83;
+const CACHE_VERSION = 84;
 const CACHE = "cais-static-v" + CACHE_VERSION;
 
 const PRECACHE = [

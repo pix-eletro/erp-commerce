@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/puppe1990/cais/pkg/cais"
+	"github.com/puppe1990/cais/pkg/cais/session"
 
 	"github.com/puppe1990/leilao-erp/internal/models"
 	"github.com/puppe1990/leilao-erp/internal/store"
@@ -116,6 +117,27 @@ func TestShopHandler_Show_OK(t *testing.T) {
 	}
 	assertInertiaComponent(t, rr, "Shop/Show")
 	assertInertiaProp(t, rr, "product")
+	if got := assertInertiaProp(t, rr, "adminEditHref"); got != "" {
+		t.Fatalf("adminEditHref=%v, want empty for guest", got)
+	}
+}
+
+func TestShopHandler_Show_AdminGetsEditHref(t *testing.T) {
+	h, s := newShopHandler(t)
+	id, slug := seedShopProduct(t, s)
+
+	req := inertiaRequest(http.MethodGet, "/produto/"+slug, nil)
+	req = session.WithUserID(req, 1)
+	rr := httptest.NewRecorder()
+	h.Show(rr, req, slug)
+	if rr.Code != http.StatusOK {
+		t.Fatalf("status=%d body=%s", rr.Code, rr.Body.String())
+	}
+	got := assertInertiaProp(t, rr, "adminEditHref")
+	want := fmt.Sprintf("/products/%d/edit", id)
+	if got != want {
+		t.Fatalf("adminEditHref=%v, want %s", got, want)
+	}
 }
 
 func TestShopHandler_Show_IDRedirectsToSlug(t *testing.T) {

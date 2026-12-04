@@ -110,6 +110,15 @@ describe('Catálogo da loja', () => {
     expect(page).not.toMatch(/buildIFoodListingText/)
     expect(page).not.toMatch(/copyListing\(p\)/)
   })
+
+  it('mostra Editar na PDP só quando o admin está logado', () => {
+    expect(show).toMatch(/export let adminEditHref/)
+    expect(show).toMatch(/\{#if adminEditHref\}/)
+    expect(show).toMatch(/href=\{adminEditHref\}/)
+    expect(show).toMatch(/class="shop-admin-edit"/)
+    expect(show).toMatch(/>\s*Editar\s*</)
+    expect(css).toMatch(/\.shop-admin-edit \{/)
+  })
 })
 
 
