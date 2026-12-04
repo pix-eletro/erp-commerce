@@ -281,7 +281,7 @@
                   <span class={paymentBadge(sale.paymentLabel, sale.canCancel)}>{sale.paymentLabel}</span>
                 </td>
                 <td class="px-3 py-2.5 text-right whitespace-nowrap">
-                  {#if sale.canCancel}
+                  {#if sale.canEdit}
                     <a
                       href={`/sales/${sale.id}/edit`}
                       use:inertia
@@ -289,6 +289,8 @@
                     >
                       Editar
                     </a>
+                  {/if}
+                  {#if sale.canCancel}
                     <button
                       type="button"
                       class="text-error font-medium text-sm"

@@ -54,6 +54,7 @@ func (h *SalesHandler) Index(w http.ResponseWriter, r *http.Request) {
 			"net":           domain.FormatBRL(sale.NetCents),
 			"paymentStatus": sale.PaymentStatus,
 			"paymentLabel":  paymentStatusLabel(sale.PaymentStatus),
+			"canEdit":       sale.PaymentStatus != "cancelled",
 			"canCancel":     sale.PaymentStatus == "pending",
 			"clientName":    sale.ClientName,
 		})
@@ -223,6 +224,7 @@ func (h *SalesHandler) Cancel(w http.ResponseWriter, r *http.Request, id int64) 
 				"net":           domain.FormatBRL(sale.NetCents),
 				"paymentStatus": sale.PaymentStatus,
 				"paymentLabel":  paymentStatusLabel(sale.PaymentStatus),
+				"canEdit":       sale.PaymentStatus != "cancelled",
 				"canCancel":     sale.PaymentStatus == "pending",
 			})
 		}
@@ -365,7 +367,7 @@ func (h *SalesHandler) Show(w http.ResponseWriter, r *http.Request, id int64) {
 			"shippingRaw":     sale.ShippingCents,
 			"paymentStatus":   sale.PaymentStatus,
 			"paymentLabel":    paymentStatusLabel(sale.PaymentStatus),
-			"canEdit":         sale.PaymentStatus == "pending",
+			"canEdit":         sale.PaymentStatus != "cancelled",
 			"canDelete":       sale.PaymentStatus == "pending",
 			"canReceipt":      sale.PaymentStatus != "cancelled" && sale.ClientID > 0,
 			"canAttachClient": sale.PaymentStatus != "cancelled" && sale.ClientID == 0,
@@ -387,7 +389,7 @@ func (h *SalesHandler) Edit(w http.ResponseWriter, r *http.Request, id int64) {
 		http.NotFound(w, r)
 		return
 	}
-	if sale.PaymentStatus != "pending" {
+	if sale.PaymentStatus == "cancelled" {
 		h.inertia.Redirect(w, r, fmt.Sprintf("/sales/%d", id), http.StatusSeeOther)
 		return
 	}

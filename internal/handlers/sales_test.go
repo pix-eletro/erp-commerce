@@ -235,3 +235,97 @@ func TestSalesHandler_Cancel_Pending_Redirects(t *testing.T) {
 		t.Errorf("payment_status = %s, want cancelled", sales[0].PaymentStatus)
 	}
 }
+
+func TestSalesHandler_Index_Received_CanEdit(t *testing.T) {
+	h, s := newSalesHandler(t)
+	accountID, itemIDs := seedLotWithItems(t, s, 1)
+	if _, err := s.CreateSale(store.CreateSaleInput{
+		ItemID:        itemIDs[0],
+		SoldAt:        "2026-07-22T12:00:00Z",
+		Channel:       "direct",
+		GrossCents:    5000,
+		PaymentStatus: "received",
+		CashAccountID: accountID,
+	}); err != nil {
+		t.Fatal(err)
+	}
+
+	req := inertiaRequest(http.MethodGet, "/sales", nil)
+	rr := httptest.NewRecorder()
+	h.Index(rr, req)
+
+	if rr.Code != http.StatusOK {
+		t.Fatalf("status = %d body=%s", rr.Code, rr.Body.String())
+	}
+	rows, ok := assertInertiaProp(t, rr, "sales").([]any)
+	if !ok || len(rows) != 1 {
+		t.Fatalf("sales = %#v", assertInertiaProp(t, rr, "sales"))
+	}
+	row, ok := rows[0].(map[string]any)
+	if !ok {
+		t.Fatalf("row = %#v", rows[0])
+	}
+	if row["canEdit"] != true {
+		t.Errorf("canEdit = %v, want true", row["canEdit"])
+	}
+	if row["canCancel"] != false {
+		t.Errorf("canCancel = %v, want false", row["canCancel"])
+	}
+}
+
+func TestSalesHandler_Show_Received_CanEdit(t *testing.T) {
+	h, s := newSalesHandler(t)
+	accountID, itemIDs := seedLotWithItems(t, s, 1)
+	saleID, err := s.CreateSale(store.CreateSaleInput{
+		ItemID:        itemIDs[0],
+		SoldAt:        "2026-07-22T12:00:00Z",
+		Channel:       "direct",
+		GrossCents:    5000,
+		PaymentStatus: "received",
+		CashAccountID: accountID,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	req := inertiaRequest(http.MethodGet, fmt.Sprintf("/sales/%d", saleID), nil)
+	rr := httptest.NewRecorder()
+	h.Show(rr, req, saleID)
+
+	if rr.Code != http.StatusOK {
+		t.Fatalf("status = %d body=%s", rr.Code, rr.Body.String())
+	}
+	assertInertiaComponent(t, rr, "Sales/Show")
+	sale, ok := assertInertiaProp(t, rr, "sale").(map[string]any)
+	if !ok {
+		t.Fatalf("sale prop missing")
+	}
+	if sale["canEdit"] != true {
+		t.Errorf("canEdit = %v, want true", sale["canEdit"])
+	}
+}
+
+func TestSalesHandler_Edit_Received_RendersForm(t *testing.T) {
+	h, s := newSalesHandler(t)
+	accountID, itemIDs := seedLotWithItems(t, s, 1)
+	saleID, err := s.CreateSale(store.CreateSaleInput{
+		ItemID:        itemIDs[0],
+		SoldAt:        "2026-07-22T12:00:00Z",
+		Channel:       "direct",
+		GrossCents:    5000,
+		PaymentStatus: "received",
+		CashAccountID: accountID,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	req := inertiaRequest(http.MethodGet, fmt.Sprintf("/sales/%d/edit", saleID), nil)
+	rr := httptest.NewRecorder()
+	h.Edit(rr, req, saleID)
+
+	if rr.Code != http.StatusOK {
+		t.Fatalf("status = %d want 200 location=%s body=%s", rr.Code, rr.Header().Get("Location"), rr.Body.String())
+	}
+	assertInertiaComponent(t, rr, "Sales/Edit")
+}

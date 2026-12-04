@@ -126,6 +126,72 @@ func TestUpdateSalePending(t *testing.T) {
 	}
 }
 
+func TestUpdateSaleReceived(t *testing.T) {
+	st := testStore(t)
+	lotID, accountID := seedLot(t, st, true)
+	items, _ := st.ListItemsByLot(lotID)
+	saleID, err := st.CreateSale(store.CreateSaleInput{
+		ItemID: items[0].ID, SoldAt: "2026-07-10T12:00:00Z", Channel: "direct",
+		GrossCents: 5000, PaymentStatus: "received", CashAccountID: accountID,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := st.UpdateSale(saleID, store.UpdateSaleInput{
+		SoldAt: "2026-07-12", Channel: "olx", GrossCents: 7000, FeeCents: 500, ShippingCents: 0,
+	}); err != nil {
+		t.Fatal(err)
+	}
+	sale, err := st.FindSaleByID(saleID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if sale.NetCents != 6500 || sale.Channel != "olx" || sale.PaymentStatus != "received" {
+		t.Fatalf("%+v", sale)
+	}
+	entries, err := st.ListCashEntries(accountID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	found := false
+	for _, e := range entries {
+		if e.SaleID != nil && *e.SaleID == saleID && e.Category == "venda" {
+			found = true
+			if e.AmountCents != 6500 {
+				t.Fatalf("cash amount=%d want 6500", e.AmountCents)
+			}
+			if e.OccurredAt != "2026-07-12" {
+				t.Fatalf("occurred_at=%s want 2026-07-12", e.OccurredAt)
+			}
+		}
+	}
+	if !found {
+		t.Fatal("missing venda cash entry")
+	}
+}
+
+func TestUpdateSaleCancelledRejected(t *testing.T) {
+	st := testStore(t)
+	lotID, _ := seedLot(t, st, false)
+	items, _ := st.ListItemsByLot(lotID)
+	saleID, err := st.CreateSale(store.CreateSaleInput{
+		ItemID: items[0].ID, SoldAt: "2026-07-10", Channel: "direct",
+		GrossCents: 5000, PaymentStatus: "pending", DueOn: "2026-08-01",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := st.CancelPendingSale(saleID); err != nil {
+		t.Fatal(err)
+	}
+	err = st.UpdateSale(saleID, store.UpdateSaleInput{
+		SoldAt: "2026-07-11", Channel: "direct", GrossCents: 6000,
+	})
+	if !errors.Is(err, store.ErrCannotUpdate) {
+		t.Fatalf("err=%v want ErrCannotUpdate", err)
+	}
+}
+
 func TestCancelPayableAndCreate(t *testing.T) {
 	st := testStore(t)
 	id, err := st.CreatePayable(store.CreatePayableInput{

@@ -15,3 +15,12 @@ describe('datas das vendas', () => {
     expect(showPage).not.toMatch(/soldAt\?\.slice/)
   })
 })
+
+describe('editar venda', () => {
+  it('lista mostra Editar quando canEdit, não só quando pode cancelar', () => {
+    expect(indexPage).toMatch(/\{#if sale\.canEdit\}/)
+    expect(indexPage).toMatch(/\/sales\/\$\{sale\.id\}\/edit/)
+    expect(showPage).toMatch(/\{#if sale\.canEdit\}/)
+    expect(showPage).toMatch(/Editar/)
+  })
+})
