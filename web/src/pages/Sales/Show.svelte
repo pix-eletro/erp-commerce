@@ -3,6 +3,7 @@
   import AppShell from '@/components/AppShell.svelte'
   import SearchableSelect from '@/components/SearchableSelect.svelte'
   import { askConfirm } from '@/lib/confirmDialog.js'
+  import { formatSaleDate } from '@/lib/salesTable.js'
 
   export let sale = {}
   export let errors = {}
@@ -46,7 +47,7 @@
       <div>
         <h1 class="font-headline-lg text-headline-lg-mobile text-primary">{sale.itemTitle || `Venda #${sale.id}`}</h1>
         <p class="text-on-surface-variant text-body-md mt-1">
-          {sale.soldAt?.slice?.(0, 10) || sale.soldAt} · {sale.channelLabel}
+          {formatSaleDate(sale.soldAt)} · {sale.channelLabel}
         </p>
       </div>
       <span class="ahq-badge-pending">{sale.paymentLabel}</span>

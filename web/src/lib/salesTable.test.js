@@ -3,6 +3,7 @@ import {
   compareSaleSort,
   defaultSaleSorts,
   filterSales,
+  formatSaleDate,
   loadSaleSorts,
   normalizeText,
   saleChannelOptions,
@@ -158,5 +159,18 @@ describe('filtros de canal e pagamento', () => {
 
   it('compareSaleSort trata canal ausente como vazio', () => {
     expect(compareSaleSort({ channelLabel: 'Direto' }, { channelLabel: 'Facebook' }, 'channel')).toBeLessThan(0)
+  })
+})
+
+describe('formatSaleDate', () => {
+  it('mostra YYYY-MM-DD e RFC3339 como dd-mm-yyyy', () => {
+    expect(formatSaleDate('2026-12-04')).toBe('04-12-2026')
+    expect(formatSaleDate('2026-11-28T12:00:00Z')).toBe('28-11-2026')
+  })
+
+  it('deixa vazio e texto curto como estão', () => {
+    expect(formatSaleDate('')).toBe('')
+    expect(formatSaleDate(null)).toBe('')
+    expect(formatSaleDate('04')).toBe('04')
   })
 })
