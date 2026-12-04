@@ -5,6 +5,8 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/puppe1990/cais/pkg/cais/sqllog"
+
 	"github.com/puppe1990/leilao-erp/internal/models"
 )
 
@@ -45,7 +47,7 @@ type UpdateSaleInput struct {
 	DueOn         string // for pending receivable
 }
 
-// UpdateSale edits a pending sale only (not yet received).
+// UpdateSale edits a non-cancelled sale. Received sales also update the venda cash entry.
 func (s *SQLiteStore) UpdateSale(id int64, in UpdateSaleInput) error {
 	tx, err := s.db.Begin()
 	if err != nil {
@@ -61,8 +63,8 @@ func (s *SQLiteStore) UpdateSale(id int64, in UpdateSaleInput) error {
 	if err != nil {
 		return err
 	}
-	if status != "pending" {
-		return fmt.Errorf("%w: only pending sales can be edited", ErrCannotUpdate)
+	if status == "cancelled" {
+		return fmt.Errorf("%w: cancelled sales cannot be edited", ErrCannotUpdate)
 	}
 
 	net := in.GrossCents - in.FeeCents - in.ShippingCents
@@ -86,8 +88,10 @@ func (s *SQLiteStore) UpdateSale(id int64, in UpdateSaleInput) error {
 	if err != nil {
 		return err
 	}
+	if err := syncSaleCash(tx, id, status, soldAt, net); err != nil {
+		return err
+	}
 
-	// update open receivable amount/due if exists
 	dueOn := strings.TrimSpace(in.DueOn)
 	if dueOn != "" {
 		_, err = tx.Exec(
@@ -95,19 +99,35 @@ func (s *SQLiteStore) UpdateSale(id int64, in UpdateSaleInput) error {
 			 WHERE sale_id = ? AND status = 'open'`,
 			net, dueOn, fmt.Sprintf("Venda #%d", id), id,
 		)
-		if err != nil {
-			return err
-		}
 	} else {
 		_, err = tx.Exec(
 			`UPDATE receivables SET amount_cents = ? WHERE sale_id = ? AND status = 'open'`,
 			net, id,
 		)
-		if err != nil {
-			return err
-		}
+	}
+	if err != nil {
+		return err
 	}
 	return tx.Commit()
+}
+
+func syncSaleCash(tx *sqllog.Tx, saleID int64, status, soldAt string, net int64) error {
+	if status != "received" {
+		return nil
+	}
+	if net > 0 {
+		_, err := tx.Exec(
+			`UPDATE cash_entries SET amount_cents = ?, occurred_at = ?
+			 WHERE sale_id = ? AND category = 'venda' AND direction = 'in'`,
+			net, soldAt, saleID,
+		)
+		return err
+	}
+	_, err := tx.Exec(
+		`DELETE FROM cash_entries WHERE sale_id = ? AND category = 'venda' AND direction = 'in'`,
+		saleID,
+	)
+	return err
 }
 
 // DeleteSale cancels pending sales (same as CancelPendingSale) or rejects received ones.
