@@ -9,6 +9,7 @@ import (
 
 	"github.com/puppe1990/cais/pkg/cais"
 	"github.com/puppe1990/cais/pkg/cais/meta"
+	"github.com/puppe1990/cais/pkg/cais/session"
 	inertia "github.com/romsar/gonertia/v3"
 
 	"github.com/puppe1990/leilao-erp/internal/domain"
@@ -328,10 +329,16 @@ func (h *ShopHandler) Show(w http.ResponseWriter, r *http.Request, slug string) 
 		Type:        "product",
 	})
 
+	adminEditHref := ""
+	if _, ok := session.UserID(r); ok {
+		adminEditHref = fmt.Sprintf("/products/%d/edit", p.ID)
+	}
+
 	_ = h.inertia.Render(w, r, "Shop/Show", inertia.Props{
 		"site":           meta.ForRequest(h.site, r),
 		"companyName":    company,
 		"product":        row,
+		"adminEditHref":  adminEditHref,
 		"whatsappSet":    domain.NormalizeWhatsAppPhone(phone) != "",
 		"whatsappDigits": domain.NormalizeWhatsAppPhone(phone),
 		"og": map[string]any{

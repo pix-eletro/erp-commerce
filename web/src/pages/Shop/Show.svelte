@@ -14,6 +14,7 @@
 
   export let product = {}
   export let companyName = 'Pix Eletro'
+  export let adminEditHref = ''
   export let whatsappSet = false
   export let whatsappDigits = ''
   export let site = {}
@@ -65,7 +66,7 @@
     if (!document.querySelector('link[data-shop-css]')) {
       const link = document.createElement('link')
       link.rel = 'stylesheet'
-      link.href = '/static/css/shop.css?v=20'
+      link.href = '/static/css/shop.css?v=21'
       link.setAttribute('data-shop-css', '1')
       document.head.appendChild(link)
     }
@@ -178,7 +179,7 @@
   {#if og.image || product.thumbUrl || photos[0]?.url}
     <meta name="twitter:image" content={og.image || product.thumbUrl || photos[0]?.url} />
   {/if}
-  <link rel="stylesheet" href="/static/css/shop.css?v=20" data-shop-css="1" />
+  <link rel="stylesheet" href="/static/css/shop.css?v=21" data-shop-css="1" />
 </svelte:head>
 
 <div class={rootClass}>
@@ -310,7 +311,15 @@
 
       <div>
         <p class="shop-brand">{product.brand || 'Monitor'}</p>
-        <h1 class="shop-detail-title">{product.name}</h1>
+        <div class="shop-detail-heading">
+          <h1 class="shop-detail-title">{product.name}</h1>
+          {#if adminEditHref}
+            <a href={adminEditHref} use:inertia class="shop-admin-edit">
+              <span class="material-symbols-outlined">edit</span>
+              Editar
+            </a>
+          {/if}
+        </div>
         <p class="shop-detail-meta">
           {product.condition || 'Usado'} · {product.qtyInStock || 0} em estoque
         </p>
