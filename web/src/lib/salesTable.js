@@ -96,6 +96,15 @@ export function filterSales(sales, { query = '', channel = '', payment = '' } = 
   )
 }
 
+/** Turns YYYY-MM-DD or RFC3339 into dd-mm-yyyy for the sales table. */
+export function formatSaleDate(value) {
+  const s = String(value ?? '').trim()
+  if (s.length < 10) return s
+  const day = s.slice(0, 10)
+  if (day[4] !== '-' || day[7] !== '-') return s
+  return `${day.slice(8, 10)}-${day.slice(5, 7)}-${day.slice(0, 4)}`
+}
+
 function saleSoldAtTime(sale) {
   const raw = sale?.soldAt
   if (raw instanceof Date) return raw.getTime()

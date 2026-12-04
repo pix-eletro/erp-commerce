@@ -4,6 +4,7 @@
   import { askConfirm } from '@/lib/confirmDialog.js'
   import {
     filterSales,
+    formatSaleDate,
     loadSaleSorts,
     saleChannelOptions,
     salePaymentOptions,
@@ -252,7 +253,7 @@
             {#each visible as sale (sale.id)}
               <tr class="hover:bg-surface-container-low/80">
                 <td class="px-3 py-2.5 font-mono whitespace-nowrap">
-                  {sale.soldAt?.slice?.(0, 10) || sale.soldAt}
+                  {formatSaleDate(sale.soldAt)}
                 </td>
                 <td class="px-3 py-2.5 min-w-0">
                   <a
