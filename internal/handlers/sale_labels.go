@@ -14,6 +14,8 @@ func channelLabel(channel string) string {
 		return "OLX"
 	case "facebook":
 		return "Facebook"
+	case "ifood":
+		return "iFood"
 	case "other":
 		return "Outro"
 	default:
@@ -28,13 +30,14 @@ func channelOptions() []map[string]string {
 		{"value": "shopee", "label": "Shopee"},
 		{"value": "olx", "label": "OLX"},
 		{"value": "facebook", "label": "Facebook"},
+		{"value": "ifood", "label": "iFood"},
 		{"value": "other", "label": "Outro"},
 	}
 }
 
 func validChannel(channel string) bool {
 	switch channel {
-	case "direct", "mercadolivre", "shopee", "olx", "facebook", "other":
+	case "direct", "mercadolivre", "shopee", "olx", "facebook", "ifood", "other":
 		return true
 	default:
 		return false

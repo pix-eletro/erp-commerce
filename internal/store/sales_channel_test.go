@@ -108,3 +108,116 @@ func TestCreateSale_RejectsUnknownChannel(t *testing.T) {
 		t.Fatalf("item should stay in_stock after rejected sale: %+v %v", it, err)
 	}
 }
+
+func TestCreateSale_IFoodPending(t *testing.T) {
+	st := newTestStore(t)
+
+	accountID, err := st.InsertCashAccount("PIX principal", "pix", 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	lotID, err := st.CreateLotPurchase(CreateLotInput{
+		Name:        "Kit Turbo — iFood",
+		PurchasedAt: "2026-11-26",
+		ItemTitle:   "CB-17 Cabo turbo Tipo C para iPhone 66W",
+		ItemQty:     1,
+		Costs: []CostInput{
+			{Label: "Compra", AmountCents: 773, AlreadyPaid: true},
+		},
+		CashAccountID: accountID,
+		PaidAt:        "2026-11-26T12:00:00Z",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	items, err := st.ListItemsByLot(lotID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(items) != 1 {
+		t.Fatalf("items=%d want 1", len(items))
+	}
+
+	saleID, err := st.CreateSale(CreateSaleInput{
+		ItemID:        items[0].ID,
+		SoldAt:        "2026-12-12T22:22:00Z",
+		Channel:       "ifood",
+		GrossCents:    3190,
+		FeeCents:      574,
+		PaymentStatus: "pending",
+		DueOn:         "2026-12-19",
+	})
+	if err != nil {
+		t.Fatalf("ifood sale rejected: %v", err)
+	}
+
+	sale, err := st.FindSaleByID(saleID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if sale.Channel != "ifood" {
+		t.Errorf("channel = %q, want ifood", sale.Channel)
+	}
+	if sale.NetCents != 2616 {
+		t.Errorf("net = %d, want 2616", sale.NetCents)
+	}
+	if sale.PaymentStatus != "pending" {
+		t.Errorf("status = %q, want pending", sale.PaymentStatus)
+	}
+}
+
+func TestUpdateSale_IFoodChannel(t *testing.T) {
+	st := newTestStore(t)
+
+	accountID, err := st.InsertCashAccount("PIX principal", "pix", 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	lotID, err := st.CreateLotPurchase(CreateLotInput{
+		Name:          "Kit Turbo — iFood update",
+		PurchasedAt:   "2026-11-26",
+		ItemTitle:     "CB-17 Cabo turbo Tipo C para iPhone 66W",
+		ItemQty:       1,
+		Costs:         []CostInput{{Label: "Compra", AmountCents: 773, AlreadyPaid: true}},
+		CashAccountID: accountID,
+		PaidAt:        "2026-11-26T12:00:00Z",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	items, err := st.ListItemsByLot(lotID)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	saleID, err := st.CreateSale(CreateSaleInput{
+		ItemID:        items[0].ID,
+		SoldAt:        "2026-12-12T22:22:00Z",
+		Channel:       "other",
+		GrossCents:    3190,
+		FeeCents:      574,
+		PaymentStatus: "pending",
+		DueOn:         "2026-12-19",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if err := st.UpdateSale(saleID, UpdateSaleInput{
+		SoldAt:     "2026-12-12T22:22:00Z",
+		Channel:    "ifood",
+		GrossCents: 3190,
+		FeeCents:   574,
+		DueOn:      "2026-12-19",
+	}); err != nil {
+		t.Fatalf("update to ifood rejected: %v", err)
+	}
+
+	sale, err := st.FindSaleByID(saleID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if sale.Channel != "ifood" {
+		t.Errorf("channel = %q, want ifood", sale.Channel)
+	}
+}

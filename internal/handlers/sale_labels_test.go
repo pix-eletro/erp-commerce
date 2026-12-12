@@ -19,3 +19,21 @@ func TestChannelLabel_Facebook(t *testing.T) {
 		t.Error("channelOptions() is missing the Facebook option")
 	}
 }
+
+func TestChannelLabel_IFood(t *testing.T) {
+	if got := channelLabel("ifood"); got != "iFood" {
+		t.Errorf("channelLabel(ifood) = %q, want iFood", got)
+	}
+	if !validChannel("ifood") {
+		t.Error("validChannel(ifood) = false, want true")
+	}
+	found := false
+	for _, opt := range channelOptions() {
+		if opt["value"] == "ifood" && opt["label"] == "iFood" {
+			found = true
+		}
+	}
+	if !found {
+		t.Error("channelOptions() is missing the iFood option")
+	}
+}
