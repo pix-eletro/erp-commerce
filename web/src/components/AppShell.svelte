@@ -8,6 +8,7 @@
   } from '@/lib/shopTheme.js'
   import ConfirmModal from '@/components/ConfirmModal.svelte'
   import PixEletroMark from '@/components/PixEletroMark.svelte'
+  import { loadSidebarOpen, saveSidebarOpen } from '@/lib/adminSidebar.js'
 
   /** @type {'dashboard'|'lots'|'stock'|'products'|'finds'|'suppliers'|'sales'|'revenue'|'clients'|'cash'|'payables'|'receivables'|'config'|''} */
   export let active = ''
@@ -20,6 +21,7 @@
 
   /** @type {'dark'|'light'} */
   let theme = 'dark'
+  let sidebarOpen = loadSidebarOpen()
 
   onMount(() => {
     theme = getShopTheme()
@@ -29,6 +31,11 @@
   function toggleTheme() {
     theme = theme === 'dark' ? 'light' : 'dark'
     setShopTheme(theme)
+  }
+
+  function toggleSidebar() {
+    sidebarOpen = !sidebarOpen
+    saveSidebarOpen(sidebarOpen)
   }
 
   function logout() {
@@ -81,24 +88,37 @@
   <!-- Desktop sidebar -->
   {#if !hideBottomNav}
     <aside
+      inert={!sidebarOpen}
+      aria-hidden={!sidebarOpen}
       class="hidden md:flex md:flex-col md:w-60 md:shrink-0 md:fixed md:inset-y-0 md:left-0 z-50
-        bg-surface-container-lowest border-r border-outline-variant"
+        bg-surface-container-lowest border-r border-outline-variant
+        transition-transform duration-200 {sidebarOpen ? 'translate-x-0' : '-translate-x-full'}"
     >
-      <a
-        href="/dashboard"
-        use:inertia
-        class="h-16 px-4 flex items-center gap-3 border-b border-outline-variant min-w-0"
-      >
-        <div class="ahq-brand-mark">
-          <PixEletroMark size={28} />
-        </div>
-        <div class="min-w-0">
-          <div class="flex items-center gap-2 min-w-0">
-            <span class="ahq-wordmark truncate">{brand}<span class="text-secondary">.</span></span>
+      <div class="h-16 px-4 flex items-center gap-2 border-b border-outline-variant min-w-0">
+        <a href="/dashboard" use:inertia class="flex items-center gap-3 min-w-0 flex-1">
+          <div class="ahq-brand-mark">
+            <PixEletroMark size={28} />
           </div>
-          <p class="text-[11px] text-on-surface-variant truncate">Admin</p>
-        </div>
-      </a>
+          <div class="min-w-0">
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="ahq-wordmark truncate"
+                >{brand}<span class="text-secondary">.</span></span
+              >
+            </div>
+            <p class="text-[11px] text-on-surface-variant truncate">Admin</p>
+          </div>
+        </a>
+        <button
+          type="button"
+          class="w-8 h-8 shrink-0 flex items-center justify-center rounded-lg text-on-surface-variant
+            hover:text-secondary hover:bg-surface-container-high transition-colors"
+          title="Esconder menu"
+          aria-label="Esconder menu"
+          on:click={toggleSidebar}
+        >
+          <span class="material-symbols-outlined text-[18px]">chevron_left</span>
+        </button>
+      </div>
 
       <nav class="flex-1 p-3 flex flex-col gap-1 overflow-y-auto" aria-label="Navegação principal">
         {#each tabs as tab}
@@ -164,6 +184,20 @@
         {/if}
       </div>
     </aside>
+
+    {#if !sidebarOpen}
+      <button
+        type="button"
+        class="hidden md:flex fixed left-0 top-1/2 -translate-y-1/2 z-50 items-center justify-center
+          w-7 h-14 rounded-r-xl border border-l-0 border-outline-variant bg-surface-container-lowest
+          text-on-surface-variant hover:text-secondary hover:bg-surface-container-high shadow-float transition-colors"
+        title="Mostrar menu"
+        aria-label="Mostrar menu"
+        on:click={toggleSidebar}
+      >
+        <span class="material-symbols-outlined text-[18px]">chevron_right</span>
+      </button>
+    {/if}
   {/if}
 
   <!-- Mobile top bar -->
@@ -216,7 +250,9 @@
     </div>
   </header>
 
-  <div class="flex-1 min-w-0 md:pl-60">
+  <div
+    class="flex-1 min-w-0 transition-[padding] duration-200 {sidebarOpen ? 'md:pl-60' : 'md:pl-0'}"
+  >
     <main
       class="pt-20 md:pt-8 {hideBottomNav
         ? 'pb-8'
