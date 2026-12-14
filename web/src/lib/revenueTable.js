@@ -187,6 +187,22 @@ export function compositionSlices(totals) {
   ]
 }
 
+/**
+ * Slice key under a clockwise angle from 12 o'clock (0–360), the same
+ * orientation as a CSS conic-gradient; null when no slice covers it.
+ */
+export function compositionSliceAtAngle(slices, degrees) {
+  const list = Array.isArray(slices) ? slices : []
+  if (list.length === 0) return null
+  const angle = (((Number(degrees) || 0) % 360) + 360) % 360
+  let acc = 0
+  for (const slice of list) {
+    acc += Math.max(0, Number(slice?.pct) || 0)
+    if (angle < acc) return slice.key ?? null
+  }
+  return list[list.length - 1].key ?? null
+}
+
 /** pt-BR currency from cents (R$ 1.234,56). */
 export function formatRevenueBRL(valueCents) {
   return new Intl.NumberFormat('pt-BR', {
