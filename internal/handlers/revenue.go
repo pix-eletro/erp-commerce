@@ -2,6 +2,7 @@ package handlers
 
 import (
 	"fmt"
+	"math"
 	"net/http"
 	"strconv"
 
@@ -62,14 +63,20 @@ func (h *RevenueHandler) Index(w http.ResponseWriter, r *http.Request) {
 
 func revenueRow(m store.MonthRevenue) map[string]any {
 	return map[string]any{
-		"month":  m.Month,
-		"label":  monthLabel(m.Month),
-		"sales":  m.Sales,
-		"gross":  domain.FormatBRL(m.GrossCents),
-		"fee":    domain.FormatBRL(m.FeeCents),
-		"net":    domain.FormatBRL(m.NetCents),
-		"cost":   domain.FormatBRL(m.CostCents),
-		"profit": domain.FormatBRL(m.ProfitCents),
+		"month":       m.Month,
+		"label":       monthLabel(m.Month),
+		"sales":       m.Sales,
+		"gross":       domain.FormatBRL(m.GrossCents),
+		"fee":         domain.FormatBRL(m.FeeCents),
+		"net":         domain.FormatBRL(m.NetCents),
+		"cost":        domain.FormatBRL(m.CostCents),
+		"profit":      domain.FormatBRL(m.ProfitCents),
+		"grossCents":  m.GrossCents,
+		"feeCents":    m.FeeCents,
+		"netCents":    m.NetCents,
+		"costCents":   m.CostCents,
+		"profitCents": m.ProfitCents,
+		"marginPct":   sharePct(m.ProfitCents, m.GrossCents),
 	}
 }
 
@@ -87,11 +94,36 @@ func addMonthRevenue(sum, m store.MonthRevenue) store.MonthRevenue {
 
 func revenueTotalsProps(totals store.MonthRevenue) map[string]any {
 	return map[string]any{
-		"sales":  totals.Sales,
-		"gross":  domain.FormatBRL(totals.GrossCents),
-		"fee":    domain.FormatBRL(totals.FeeCents),
-		"net":    domain.FormatBRL(totals.NetCents),
-		"cost":   domain.FormatBRL(totals.CostCents),
-		"profit": domain.FormatBRL(totals.ProfitCents),
+		"sales":       totals.Sales,
+		"gross":       domain.FormatBRL(totals.GrossCents),
+		"fee":         domain.FormatBRL(totals.FeeCents),
+		"net":         domain.FormatBRL(totals.NetCents),
+		"cost":        domain.FormatBRL(totals.CostCents),
+		"profit":      domain.FormatBRL(totals.ProfitCents),
+		"grossCents":  totals.GrossCents,
+		"feeCents":    totals.FeeCents,
+		"netCents":    totals.NetCents,
+		"costCents":   totals.CostCents,
+		"profitCents": totals.ProfitCents,
+		"ticket":      domain.FormatBRL(ticketCents(totals)),
+		"ticketCents": ticketCents(totals),
+		"feePct":      sharePct(totals.FeeCents, totals.GrossCents),
+		"costPct":     sharePct(totals.CostCents, totals.GrossCents),
+		"marginPct":   sharePct(totals.ProfitCents, totals.GrossCents),
 	}
+}
+
+func ticketCents(totals store.MonthRevenue) int64 {
+	if totals.Sales <= 0 {
+		return 0
+	}
+	return totals.GrossCents / totals.Sales
+}
+
+// sharePct is part/total in percent, rounded to one decimal.
+func sharePct(part, total int64) float64 {
+	if total <= 0 {
+		return 0
+	}
+	return math.Round(float64(part)*1000/float64(total)) / 10
 }
