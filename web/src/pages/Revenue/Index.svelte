@@ -2,6 +2,7 @@
   import { inertia } from '@inertiajs/svelte'
   import AppShell from '@/components/AppShell.svelte'
   import {
+    compositionSliceAtAngle,
     compositionSlices,
     computeRevenueTotals,
     enrichRevenueRow,
@@ -27,6 +28,8 @@
   let activeYear = 0
   let monthFilter = 'all'
   let selected = null
+  let hoverChart = null
+  let hoverSliceKey = null
 
   $: allRows = (Array.isArray(months) ? months : []).map(enrichRevenueRow)
   $: years = revenueYears(allRows)
@@ -58,6 +61,9 @@
       (max, row) => Math.max(max, row.grossCents, row.netCents, row.profitCents),
       0,
     ) || 1
+  $: if (hoverChart != null && hoverChart >= chartRows.length) hoverChart = null
+  $: hoveredChartRow = hoverChart == null ? null : (chartRows[hoverChart] ?? null)
+  $: hoveredSlice = slices.find((slice) => slice.key === hoverSliceKey) ?? null
 
   const columns = [
     { key: 'order', label: 'Mês', align: 'left' },
@@ -105,6 +111,45 @@
         return `${x.toFixed(2)},${y.toFixed(2)}`
       })
       .join(' ')
+  }
+
+  function lineX(index) {
+    const count = chartRows.length
+    return count < 2 ? 50 : (index / (count - 1)) * 100
+  }
+
+  /** Hover band around each point so the line chart has one target per month. */
+  function lineBand(index) {
+    const count = chartRows.length
+    if (count < 2) return { x: 0, width: 100 }
+    const step = 100 / (count - 1)
+    const left = index === 0 ? 0 : step * (index - 0.5)
+    const right = index === count - 1 ? 100 : step * (index + 0.5)
+    return { x: left, width: right - left }
+  }
+
+  function tooltipLeft() {
+    const count = chartRows.length
+    if (!count || hoverChart == null) return 50
+    const pct = ((hoverChart + 0.5) / count) * 100
+    return Math.min(84, Math.max(16, pct))
+  }
+
+  function tooltipBottom() {
+    if (!hoveredChartRow) return undefined
+    return Math.min(62, barHeight(hoveredChartRow.grossCents))
+  }
+
+  function hoverDonut(event) {
+    const rect = event.currentTarget.getBoundingClientRect()
+    const x = event.clientX - rect.left - rect.width / 2
+    const y = event.clientY - rect.top - rect.height / 2
+    if (Math.hypot(x, y) < (rect.width / 2) * 0.62) {
+      hoverSliceKey = null
+      return
+    }
+    const angle = (Math.atan2(x, -y) * 180) / Math.PI
+    hoverSliceKey = compositionSliceAtAngle(slices, angle)
   }
 
   function toggleSort(key) {
@@ -360,74 +405,152 @@
           <p class="text-sm">Sem dados no período.</p>
         </div>
       {:else}
-        {#if chartType === 'bar'}
-          <div class="h-56 sm:h-64 flex items-end justify-between gap-2 border-b border-outline-variant pb-2">
-            {#each chartRows as row (row.month)}
-              <div
-                class="flex-1 h-full flex items-end justify-center gap-[3px]"
-                title={`${row.label} · Bruto ${formatRevenueBRL(row.grossCents)} · Líquido ${formatRevenueBRL(row.netCents)} · Margem ${formatRevenueBRL(row.profitCents)}`}
-              >
+        <div class="relative">
+          {#if chartType === 'bar'}
+            <div class="h-56 sm:h-64 flex items-end justify-between gap-2 border-b border-outline-variant pb-2">
+              {#each chartRows as row, index (row.month)}
                 <div
-                  class="w-2 sm:w-2.5 rounded-t bg-on-surface/25 transition-all"
-                  style={`height:${barHeight(row.grossCents)}%`}
-                ></div>
-                <div
-                  class="w-2 sm:w-2.5 rounded-t bg-on-surface/60 transition-all"
-                  style={`height:${barHeight(row.netCents)}%`}
-                ></div>
-                <div
-                  class="w-2 sm:w-2.5 rounded-t bg-secondary transition-all"
-                  style={`height:${barHeight(row.profitCents)}%`}
-                ></div>
-              </div>
-            {/each}
-          </div>
-        {:else}
-          <svg
-            viewBox="0 0 100 40"
-            preserveAspectRatio="none"
-            class="h-56 sm:h-64 w-full"
-            role="img"
-            aria-label="Evolução de receita por mês"
-          >
-            {#each [8, 16, 24, 32] as y}
-              <line
-                x1="0"
-                x2="100"
-                y1={y}
-                y2={y}
-                class="stroke-outline-variant"
-                stroke-width="1"
+                  class="flex-1 h-full flex items-end justify-center gap-[3px] rounded-t-lg transition-colors {hoverChart ===
+                  index
+                    ? 'bg-on-surface/[0.04]'
+                    : ''}"
+                  on:pointerenter={() => (hoverChart = index)}
+                  on:pointerleave={() => (hoverChart = null)}
+                >
+                  <div
+                    class="w-2 sm:w-2.5 rounded-t bg-on-surface/25 transition-all"
+                    style={`height:${barHeight(row.grossCents)}%`}
+                  ></div>
+                  <div
+                    class="w-2 sm:w-2.5 rounded-t bg-on-surface/60 transition-all"
+                    style={`height:${barHeight(row.netCents)}%`}
+                  ></div>
+                  <div
+                    class="w-2 sm:w-2.5 rounded-t bg-secondary transition-all"
+                    style={`height:${barHeight(row.profitCents)}%`}
+                  ></div>
+                </div>
+              {/each}
+            </div>
+          {:else}
+            <svg
+              viewBox="0 0 100 40"
+              preserveAspectRatio="none"
+              class="h-56 sm:h-64 w-full"
+              role="img"
+              aria-label="Evolução de receita por mês"
+            >
+              {#each [8, 16, 24, 32] as y}
+                <line
+                  x1="0"
+                  x2="100"
+                  y1={y}
+                  y2={y}
+                  class="stroke-outline-variant"
+                  stroke-width="1"
+                  vector-effect="non-scaling-stroke"
+                  stroke-dasharray="2 3"
+                />
+              {/each}
+              <polyline
+                points={linePoints('grossCents')}
+                fill="none"
+                class="stroke-on-surface/40"
+                stroke-width="2"
                 vector-effect="non-scaling-stroke"
-                stroke-dasharray="2 3"
+                stroke-linejoin="round"
               />
-            {/each}
-            <polyline
-              points={linePoints('grossCents')}
-              fill="none"
-              class="stroke-on-surface/40"
-              stroke-width="2"
-              vector-effect="non-scaling-stroke"
-              stroke-linejoin="round"
-            />
-            <polyline
-              points={linePoints('netCents')}
-              fill="none"
-              class="stroke-outline"
-              stroke-width="2"
-              vector-effect="non-scaling-stroke"
-              stroke-linejoin="round"
-            />
-            <polyline
-              points={linePoints('profitCents')}
-              fill="none"
-              class="stroke-secondary"
-              stroke-width="2.5"
-              vector-effect="non-scaling-stroke"
-              stroke-linejoin="round"
-            />
-          </svg>
-        {/if}
+              <polyline
+                points={linePoints('netCents')}
+                fill="none"
+                class="stroke-outline"
+                stroke-width="2"
+                vector-effect="non-scaling-stroke"
+                stroke-linejoin="round"
+              />
+              <polyline
+                points={linePoints('profitCents')}
+                fill="none"
+                class="stroke-secondary"
+                stroke-width="2.5"
+                vector-effect="non-scaling-stroke"
+                stroke-linejoin="round"
+              />
+              {#if hoverChart != null}
+                <line
+                  x1={lineX(hoverChart)}
+                  x2={lineX(hoverChart)}
+                  y1="0"
+                  y2="40"
+                  class="stroke-outline"
+                  stroke-width="1"
+                  vector-effect="non-scaling-stroke"
+                  stroke-dasharray="2 2"
+                />
+              {/if}
+              {#each chartRows as row, index (row.month)}
+                {@const band = lineBand(index)}
+                <rect
+                  x={band.x}
+                  y="0"
+                  width={band.width}
+                  height="40"
+                  fill="transparent"
+                  on:pointerenter={() => (hoverChart = index)}
+                  on:pointerleave={() => (hoverChart = null)}
+                />
+              {/each}
+            </svg>
+          {/if}
+
+          {#if hoveredChartRow}
+            <div
+              class="pointer-events-none absolute z-10 w-max -translate-x-1/2 rounded-xl border border-outline-variant bg-surface-container-lowest/95 px-3 py-2 shadow-float"
+              style={`left:${tooltipLeft()}%; ${
+                chartType === 'bar'
+                  ? `bottom:calc(${tooltipBottom()}% + 10px)`
+                  : 'top:0'
+              }`}
+            >
+              <p class="text-xs font-semibold text-primary whitespace-nowrap">
+                {hoveredChartRow.label}
+              </p>
+              <p class="text-[10px] text-on-surface-variant whitespace-nowrap">
+                {hoveredChartRow.sales}
+                {hoveredChartRow.sales === 1 ? 'venda' : 'vendas'}
+              </p>
+              <div class="mt-1.5 space-y-1 text-[11px] whitespace-nowrap">
+                <div class="flex items-center justify-between gap-4">
+                  <span class="flex items-center gap-1.5 text-on-surface-variant">
+                    <span class="w-2 h-2 rounded-full bg-on-surface/30"></span>
+                    Bruto
+                  </span>
+                  <span class="font-medium text-on-surface tabular-nums">
+                    {formatRevenueBRL(hoveredChartRow.grossCents)}
+                  </span>
+                </div>
+                <div class="flex items-center justify-between gap-4">
+                  <span class="flex items-center gap-1.5 text-on-surface-variant">
+                    <span class="w-2 h-2 rounded-full bg-on-surface/60"></span>
+                    Líquido
+                  </span>
+                  <span class="font-medium text-on-surface tabular-nums">
+                    {formatRevenueBRL(hoveredChartRow.netCents)}
+                  </span>
+                </div>
+                <div class="flex items-center justify-between gap-4">
+                  <span class="flex items-center gap-1.5 text-on-surface-variant">
+                    <span class="w-2 h-2 rounded-full bg-secondary"></span>
+                    Margem
+                  </span>
+                  <span class="font-medium text-secondary tabular-nums">
+                    {formatRevenueBRL(hoveredChartRow.profitCents)}
+                  </span>
+                </div>
+              </div>
+            </div>
+          {/if}
+        </div>
 
         <div class="mt-2 flex items-center justify-between gap-1">
           {#each chartRows as row (row.month)}
@@ -462,32 +585,59 @@
         </p>
       </div>
 
-      <div class="relative w-40 h-40 my-5 mx-auto rounded-full" style={`background:${donutBackground}`}>
+      <div
+        class="relative w-40 h-40 my-5 mx-auto rounded-full"
+        style={`background:${donutBackground}`}
+        role="img"
+        aria-label="Composição do faturamento"
+        on:pointermove={hoverDonut}
+        on:pointerleave={() => (hoverSliceKey = null)}
+      >
         <div
-          class="absolute inset-4 rounded-full bg-surface-container-lowest flex flex-col items-center justify-center"
+          class="absolute inset-4 rounded-full bg-surface-container-lowest flex flex-col items-center justify-center px-2 text-center"
         >
-          <span class="text-[10px] uppercase tracking-wider text-on-surface-variant">Margem</span>
-          <span class="text-xl font-semibold text-secondary tabular-nums">
-            {formatRevenuePct(summary.marginPct)}
-          </span>
+          {#if hoveredSlice}
+            <span class="text-[10px] uppercase tracking-wider text-on-surface-variant max-w-full truncate">
+              {hoveredSlice.label}
+            </span>
+            <span class="text-sm font-semibold text-on-surface tabular-nums">
+              {formatRevenueBRL(hoveredSlice.cents)}
+            </span>
+            <span class="text-[11px] font-medium text-secondary tabular-nums">
+              {formatRevenuePct(hoveredSlice.pct)}
+            </span>
+          {:else}
+            <span class="text-[10px] uppercase tracking-wider text-on-surface-variant">Margem</span>
+            <span class="text-xl font-semibold text-secondary tabular-nums">
+              {formatRevenuePct(summary.marginPct)}
+            </span>
+          {/if}
         </div>
       </div>
 
       <div class="space-y-2.5 pt-3 border-t border-outline-variant text-xs">
         {#each slices as slice (slice.key)}
-          <div class="flex items-center justify-between gap-2">
-            <div class="flex items-center gap-2 min-w-0">
-              <span
-                class="w-2.5 h-2.5 rounded-full shrink-0"
-                style={`background:${sliceColor(slice.key)}`}
-              ></span>
-              <span class="text-on-surface-variant font-medium truncate">{slice.label}</span>
-            </div>
-            <div class="flex items-center gap-2 tabular-nums shrink-0">
-              <span class="font-semibold text-on-surface">{formatRevenueBRL(slice.cents)}</span>
-              <span class="text-on-surface-variant w-12 text-right">
-                {formatRevenuePct(slice.pct)}
-              </span>
+          <div
+            class="-mx-2 px-2 py-0.5 rounded-lg transition-colors {hoverSliceKey === slice.key
+              ? 'bg-surface-container-high/60'
+              : ''}"
+            on:pointerenter={() => (hoverSliceKey = slice.key)}
+            on:pointerleave={() => (hoverSliceKey = null)}
+          >
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2 min-w-0">
+                <span
+                  class="w-2.5 h-2.5 rounded-full shrink-0"
+                  style={`background:${sliceColor(slice.key)}`}
+                ></span>
+                <span class="text-on-surface-variant font-medium truncate">{slice.label}</span>
+              </div>
+              <div class="flex items-center gap-2 tabular-nums shrink-0">
+                <span class="font-semibold text-on-surface">{formatRevenueBRL(slice.cents)}</span>
+                <span class="text-on-surface-variant w-12 text-right">
+                  {formatRevenuePct(slice.pct)}
+                </span>
+              </div>
             </div>
           </div>
         {/each}

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   compositionSlices,
+  compositionSliceAtAngle,
   computeRevenueTotals,
   enrichRevenueRow,
   filterRevenueRows,
@@ -106,6 +107,22 @@ describe('revenueTable', () => {
     const pctSum = slices.reduce((sum, s) => sum + s.pct, 0)
     expect(pctSum).toBeCloseTo(100, 5)
     expect(slices[2].cents).toBe(628)
+  })
+
+  it('maps donut angles to slices clockwise from the top', () => {
+    const slices = [
+      { key: 'profit', pct: 50 },
+      { key: 'cost', pct: 30 },
+      { key: 'fee', pct: 20 },
+    ]
+    expect(compositionSliceAtAngle(slices, 0)).toBe('profit')
+    expect(compositionSliceAtAngle(slices, 49)).toBe('profit')
+    expect(compositionSliceAtAngle(slices, 50)).toBe('cost')
+    expect(compositionSliceAtAngle(slices, 79.9)).toBe('cost')
+    expect(compositionSliceAtAngle(slices, 80)).toBe('fee')
+    expect(compositionSliceAtAngle(slices, 359)).toBe('fee')
+    expect(compositionSliceAtAngle(slices, -10)).toBe('fee')
+    expect(compositionSliceAtAngle([], 10)).toBeNull()
   })
 
   it('formats BRL, percent and CSV', () => {
