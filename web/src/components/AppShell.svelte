@@ -94,31 +94,34 @@
         bg-surface-container-lowest border-r border-outline-variant
         transition-transform duration-200 {sidebarOpen ? 'translate-x-0' : '-translate-x-full'}"
     >
-      <div class="h-16 px-4 flex items-center gap-2 border-b border-outline-variant min-w-0">
-        <a href="/dashboard" use:inertia class="flex items-center gap-3 min-w-0 flex-1">
-          <div class="ahq-brand-mark">
-            <PixEletroMark size={28} />
+      <a
+        href="/dashboard"
+        use:inertia
+        class="h-16 px-4 flex items-center gap-3 border-b border-outline-variant min-w-0"
+      >
+        <div class="ahq-brand-mark">
+          <PixEletroMark size={28} />
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2 min-w-0">
+            <span class="ahq-wordmark truncate">{brand}<span class="text-secondary">.</span></span>
           </div>
-          <div class="min-w-0">
-            <div class="flex items-center gap-2 min-w-0">
-              <span class="ahq-wordmark truncate"
-                >{brand}<span class="text-secondary">.</span></span
-              >
-            </div>
-            <p class="text-[11px] text-on-surface-variant truncate">Admin</p>
-          </div>
-        </a>
-        <button
-          type="button"
-          class="w-8 h-8 shrink-0 flex items-center justify-center rounded-lg text-on-surface-variant
-            hover:text-secondary hover:bg-surface-container-high transition-colors"
-          title="Esconder menu"
-          aria-label="Esconder menu"
-          on:click={toggleSidebar}
-        >
-          <span class="material-symbols-outlined text-[18px]">chevron_left</span>
-        </button>
-      </div>
+          <p class="text-[11px] text-on-surface-variant truncate">Admin</p>
+        </div>
+      </a>
+
+      <button
+        type="button"
+        class="hidden md:flex absolute right-0 top-1/2 -translate-y-1/2 translate-x-1/2 z-10
+          items-center justify-center w-7 h-14 rounded-full border border-outline-variant
+          bg-surface-container-lowest text-on-surface-variant shadow-float transition-colors
+          hover:text-secondary hover:bg-surface-container-high"
+        title="Esconder menu"
+        aria-label="Esconder menu"
+        on:click={toggleSidebar}
+      >
+        <span class="material-symbols-outlined text-[18px]">chevron_left</span>
+      </button>
 
       <nav class="flex-1 p-3 flex flex-col gap-1 overflow-y-auto" aria-label="Navegação principal">
         {#each tabs as tab}
