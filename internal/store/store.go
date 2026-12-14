@@ -136,6 +136,7 @@ type Store interface {
 	UpdateCashEntry(id int64, accountID int64, direction string, amountCents int64, occurredAt, category, memo string) error
 	DeleteCashEntry(id int64) error
 	DashboardSummary() (DashboardSummary, error)
+	MonthlyRevenue() ([]MonthRevenue, error)
 
 	Sessions() session.Store
 	Ping() error

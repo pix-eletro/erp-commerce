@@ -9,7 +9,7 @@
   import ConfirmModal from '@/components/ConfirmModal.svelte'
   import PixEletroMark from '@/components/PixEletroMark.svelte'
 
-  /** @type {'dashboard'|'lots'|'stock'|'products'|'finds'|'suppliers'|'sales'|'clients'|'cash'|'payables'|'receivables'|'config'|''} */
+  /** @type {'dashboard'|'lots'|'stock'|'products'|'finds'|'suppliers'|'sales'|'revenue'|'clients'|'cash'|'payables'|'receivables'|'config'|''} */
   export let active = ''
   export let title = ''
   export let companyName = 'Pix Eletro'
@@ -43,6 +43,7 @@
     { href: '/finds', key: 'finds', label: 'Achados', icon: 'travel_explore' },
     { href: '/suppliers', key: 'suppliers', label: 'Fornecedores', icon: 'local_shipping' },
     { href: '/sales', key: 'sales', label: 'Vendas', icon: 'sell' },
+    { href: '/faturamento', key: 'revenue', label: 'Faturamento', icon: 'trending_up' },
     { href: '/clients', key: 'clients', label: 'Clientes', icon: 'group' },
     { href: '/cash', key: 'cash', label: 'Finanças', icon: 'analytics' },
   ]
@@ -61,6 +62,7 @@
     finds: 'Achados',
     suppliers: 'Fornecedores',
     sales: 'Vendas',
+    revenue: 'Faturamento',
     clients: 'Clientes',
     cash: 'Caixa',
     payables: 'A pagar',
