@@ -23,6 +23,7 @@ func registerRoutes(r *cais.Router, deps Deps, cfg cais.Config) {
 	finds := handlers.NewFindsHandler(deps.Renderer, deps.Store, deps.Site, cfg, deps.Inertia)
 	suppliers := handlers.NewSuppliersHandler(deps.Renderer, deps.Store, deps.Site, cfg, deps.Inertia)
 	sales := handlers.NewSalesHandler(deps.Renderer, deps.Store, deps.Site, cfg, deps.Inertia)
+	revenue := handlers.NewRevenueHandler(deps.Renderer, deps.Store, deps.Site, cfg, deps.Inertia)
 	cash := handlers.NewCashHandler(deps.Renderer, deps.Store, deps.Site, cfg, deps.Inertia)
 	payables := handlers.NewPayablesHandler(deps.Renderer, deps.Store, deps.Site, cfg, deps.Inertia)
 	receivables := handlers.NewReceivablesHandler(deps.Renderer, deps.Store, deps.Site, cfg, deps.Inertia)
@@ -111,6 +112,8 @@ func registerRoutes(r *cais.Router, deps Deps, cfg cais.Config) {
 	r.Post("/sales/{id}", middleware.RequireAuthFunc("/login", cais.IntParam("id", sales.Update)))
 	r.Post("/sales/{id}/delete", middleware.RequireAuthFunc("/login", cais.IntParam("id", sales.Destroy)))
 	r.Post("/sales/{id}/cancel", middleware.RequireAuthFunc("/login", cais.IntParam("id", sales.Cancel)))
+
+	r.Get("/faturamento", middleware.RequireAuthFunc("/login", revenue.Index))
 
 	r.Get("/cash", middleware.RequireAuthFunc("/login", cash.Index))
 	r.Post("/cash/entries", middleware.RequireAuthFunc("/login", cash.CreateManual))
