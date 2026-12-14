@@ -9,6 +9,7 @@
     formatRevenueBRL,
     formatRevenuePct,
     revenueCsv,
+    revenueMonths,
     revenueYears,
     sortRevenueRows,
   } from '@/lib/revenueTable.js'
@@ -24,12 +25,21 @@
   let sortKey = 'order'
   let sortDir = 'desc'
   let activeYear = 0
+  let monthFilter = 'all'
   let selected = null
 
   $: allRows = (Array.isArray(months) ? months : []).map(enrichRevenueRow)
   $: years = revenueYears(allRows)
   $: if (activeYear && !years.includes(activeYear)) activeYear = years[0] ?? 0
-  $: periodRows = filterRevenueRows(allRows, { year: activeYear, mode: periodMode })
+  $: monthOptions = revenueMonths(allRows, activeYear)
+  $: if (monthFilter !== 'all' && !monthOptions.some((option) => option.month === monthFilter)) {
+    monthFilter = 'all'
+  }
+  $: periodRows = filterRevenueRows(allRows, {
+    year: activeYear,
+    mode: periodMode,
+    month: monthFilter,
+  })
   $: visibleRows = sortRevenueRows(
     filterRevenueRows(periodRows, { query: search }),
     sortKey,
@@ -118,7 +128,7 @@
     const url = URL.createObjectURL(blob)
     const link = document.createElement('a')
     link.href = url
-    link.download = `faturamento-${activeYear || 'todos'}.csv`
+    link.download = `faturamento-${monthFilter !== 'all' ? monthFilter : activeYear || 'todos'}.csv`
     link.click()
     URL.revokeObjectURL(url)
   }
@@ -163,6 +173,24 @@
           </span>
         </div>
       {/if}
+
+      <div class="relative">
+        <select
+          bind:value={monthFilter}
+          aria-label="Filtrar por mês"
+          class="ahq-select h-10 !w-auto min-w-[10.5rem] pr-9 text-sm font-medium cursor-pointer"
+        >
+          <option value="all">Todos os meses</option>
+          {#each monthOptions as option (option.month)}
+            <option value={option.month}>{option.label}</option>
+          {/each}
+        </select>
+        <span
+          class="material-symbols-outlined text-[18px] text-on-surface-variant absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none"
+        >
+          expand_more
+        </span>
+      </div>
 
       <div class="inline-flex p-1 bg-surface-container-low border border-outline-variant rounded-xl">
         <button
@@ -287,7 +315,7 @@
         </span>
       </div>
       <div class="mt-3 flex items-center gap-1.5 text-xs text-secondary font-medium">
-        <span class="material-symbols-outlined text-[14px]">sparkles</span>
+        <span class="material-symbols-outlined text-[14px]">auto_awesome</span>
         <span>líquido − custo</span>
       </div>
     </div>

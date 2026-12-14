@@ -86,6 +86,23 @@ function expandFullYears(rows, years) {
   return out
 }
 
+/** Unique months present in the rows (year 0 = all years), newest first. */
+export function revenueMonths(rows, year = 0) {
+  const wantedYear = Number(year) || 0
+  const byMonth = new Map()
+  for (const row of Array.isArray(rows) ? rows : []) {
+    const enriched = enrichRevenueRow(row)
+    if (!enriched.order) continue
+    if (wantedYear && enriched.year !== wantedYear) continue
+    byMonth.set(enriched.month, {
+      month: enriched.month,
+      label: enriched.label || enriched.month,
+      order: enriched.order,
+    })
+  }
+  return [...byMonth.values()].sort((a, b) => b.order - a.order)
+}
+
 /** Lowercase and strip accents so "dez" matches "dez/2026". */
 export function normalizeRevenueQuery(value) {
   return String(value ?? '')
@@ -97,18 +114,20 @@ export function normalizeRevenueQuery(value) {
 
 /**
  * @param {object[]} rows enriched or raw month rows
- * @param {{ year?: number|string, mode?: 'active'|'full', query?: string }} [opts]
+ * @param {{ year?: number|string, mode?: 'active'|'full', month?: string, query?: string }} [opts]
  */
-export function filterRevenueRows(rows, { year = '', mode = 'active', query = '' } = {}) {
+export function filterRevenueRows(rows, { year = '', mode = 'active', month = '', query = '' } = {}) {
   const all = (Array.isArray(rows) ? rows : []).map(enrichRevenueRow)
   const wantedYear = Number(year) || 0
+  const wantedMonth = /^\d{4}-\d{2}$/.test(String(month ?? '')) ? String(month) : ''
   const scoped = wantedYear ? all.filter((row) => row.year === wantedYear) : all
   const years = revenueYears(scoped)
   const expanded = mode === 'full' ? expandFullYears(scoped, years) : scoped
+  const inMonth = wantedMonth ? expanded.filter((row) => row.month === wantedMonth) : expanded
   const q = normalizeRevenueQuery(query)
   const filtered = q
-    ? expanded.filter((row) => normalizeRevenueQuery(row.label || row.month).includes(q))
-    : expanded
+    ? inMonth.filter((row) => normalizeRevenueQuery(row.label || row.month).includes(q))
+    : inMonth
   return filtered.sort((a, b) => b.order - a.order)
 }
 

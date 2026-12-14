@@ -8,6 +8,7 @@ import {
   formatRevenuePct,
   revenueCsv,
   revenueMonthOrder,
+  revenueMonths,
   revenueYears,
   sortRevenueRows,
 } from './revenueTable.js'
@@ -64,6 +65,22 @@ describe('revenueTable', () => {
     expect(full[1].sales).toBe(2)
     expect(full[2].sales).toBe(0)
     expect(full[11].label).toBe('jan/2026')
+  })
+
+  it('lists available months newest first, scoped by year', () => {
+    expect(revenueMonths(rows)).toEqual([
+      { month: '2026-12', label: 'dez/2026', order: 2026 * 12 + 12 },
+      { month: '2026-11', label: 'nov/2026', order: 2026 * 12 + 11 },
+    ])
+    expect(revenueMonths(rows, 2025)).toEqual([])
+  })
+
+  it('filters by a single month', () => {
+    const filtered = filterRevenueRows(rows, { month: '2026-11' })
+    expect(filtered.map((r) => r.label)).toEqual(['nov/2026'])
+    const full = filterRevenueRows(rows, { year: 2026, mode: 'full', month: '2026-12' })
+    expect(full.map((r) => r.label)).toEqual(['dez/2026'])
+    expect(filterRevenueRows(rows, { month: 'all' })).toHaveLength(2)
   })
 
   it('sorts by numeric column', () => {
